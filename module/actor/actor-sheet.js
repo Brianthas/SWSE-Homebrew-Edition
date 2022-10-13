@@ -1,18 +1,31 @@
-import {filterItemsByType, toNumber, unique} from "../util.js";
-import {crewPositions, skills, vehicleActorTypes} from "../constants.js";
-import {formatPrerequisites, meetsPrerequisites} from "../prerequisite.js";
-import {SWSEItem} from "../item/item.js";
+import {filterItemsByType, unique} from "../util.js";
+import {crewPositions, vehicleActorTypes} from "../constants.js";
 import {getActorFromId} from "../swse.js";
-import {getInheritableAttribute} from "../attribute-helper.js";
 import {Attack} from "./attack.js";
 import {addSubCredits, transferCredits} from "./credits.js";
-import {activateChoices} from "../choice/choice.js";
 import {SWSECompendiumDirectory} from "../compendium/compendium-directory.js";
 
 // noinspection JSClosureCompilerSyntax
 
-
-
+function getDefaultDataByType(itemType) {
+    switch (itemType) {
+        case "language":
+            return {
+                attributes: {
+                    0 : {key: "readable", value: true, override: false},
+                    1 : {key: "writable", value: true, override: false},
+                    2 : {key: "spoken", value: true, override: false},
+                    3 : {key: "characterReads", value: true, override: false},
+                    4 : {key: "characterWrites", value: true, override: false},
+                    5 : {key: "characterSpeaks", value: true, override: false},
+                    6 : {key: "silentCommunication", value: false, override: false},
+                    7 : {key: "visualCommunication", value: false, override: false}
+                }
+            }
+        default:
+            return {};
+    }
+}
 
 /**
  * Extend the basic ActorSheet with some very simple modifications
@@ -88,15 +101,12 @@ export class SWSEActorSheet extends ActorSheet {
             event.stopPropagation();
             let button = $(event.currentTarget);
 
-            let hide = false;
-
             let children = button.find("i.fas");
             children.each((i, e) =>{
                 if(e.classList.contains(down)){
                     e.classList.remove(down);
                     e.classList.add(up);
-                    hide = true;
-                } else {
+                } else if(e.classList.contains(up)){
                     e.classList.remove(up);
                     e.classList.add(down);
                 }
@@ -105,18 +115,21 @@ export class SWSEActorSheet extends ActorSheet {
             let container = button.parents(".collapsible-container")
             let collapsible = container.children(".collapsible")
             collapsible.each((i, div) => {
-                if(hide){
+                if(div.style.display === "grid"){
                     div.style.display = "none"
-                    //div.classList.add("collapsed");
                 } else {
                     div.style.display = "grid"
-                    //div.classList.remove("collapsed");
                 }
             })
         })
 
         // Everything below here is only needed if the sheet is editable
         if (!this.options.editable) return;
+        // html.find(".numeric-override").each((i, li)=>{
+        //
+        //     new ContextMenu($(li), ".numeric-override", getHealthOptions(this.actor))
+        // })
+        new ContextMenu(html, ".numeric-override", getHealthOptions(this.actor))
 
         // Add general text box (span) handler
         html.find("span.text-box.direct").on("click", (event) => {
@@ -158,28 +171,7 @@ export class SWSEActorSheet extends ActorSheet {
             div.addEventListener("click", (ev) => this._onActivateItem(ev), false);
         });
 
-        html.find('.condition-radio').on("click", async event => {
-            event.stopPropagation();
-
-            let ids = this.actor.effects
-                .filter(effect => effect.icon?.includes("condition")).map(effect => effect.id)
-
-            await this.actor.deleteEmbeddedDocuments("ActiveEffect", ids);
-            //this.actor.deleteEmbeddedDocuments("")
-
-            let statusEffect = CONFIG.statusEffects.find(e => e.changes && e.changes.find(c => c.key === 'condition' && c.value === event.currentTarget.value))
-
-            if(statusEffect){
-                const createData = foundry.utils.deepClone(statusEffect);
-                createData.label = game.i18n.localize(statusEffect.label);
-                createData["flags.core.statusId"] = statusEffect.id;
-                //if ( overlay ) createData["flags.core.overlay"] = true;
-                delete createData.id;
-                const cls = getDocumentClass("ActiveEffect");
-                await cls.create(createData, {parent: this.actor});
-            }
-
-        })
+        html.find('.condition-radio').on("click", this._onConditionChange.bind(this))
 
         html.find('.mode-selector').on("click", async event => {
             //event.preventDefault();
@@ -223,21 +215,32 @@ export class SWSEActorSheet extends ActorSheet {
         html.find('[data-action="delete"]').click(this._onItemDelete.bind(this));
         html.find('[data-action="credit"]').click(this._onCredit.bind(this));
         html.find('[data-action="shield"]').click(this._onShield.bind(this));
-        html.find('[data-action="language"]').on("keypress", this._onLanguage.bind(this));
         html.find('[data-action="decrease-quantity"]').click(this._onDecreaseItemQuantity.bind(this));
         html.find('[data-action="increase-quantity"]').click(this._onIncreaseItemQuantity.bind(this));
+        html.find('[data-action="create"]').click(this._onCreateNewItem.bind(this));
+        html.find('[data-action="quickCreate"]').on("keypress", this._onQuickCreate.bind(this));
 
         html.find('.dark-side-button').click(ev => {
             this.actor.darkSideScore = $(ev.currentTarget).data("value");
         });
     }
 
-
-
-    _onLanguage(event) {
+    _onCreateNewItem(event){
         let element = $(event.currentTarget);
-        if(element.data("action-type") === "create"){
+        let itemType = element.data("action-type")
 
+        let itemData = {
+            name: `New ${itemType}`,
+            type: itemType,
+            data: getDefaultDataByType(itemType)
+        }
+
+        this.actor.createEmbeddedDocuments('Item', [itemData]);
+    }
+
+    _onQuickCreate(event) {
+        let element = $(event.currentTarget);
+        let itemType = element.data("action-type");
             if(event.code === "Enter" || event.code === "NumpadEnter"){
                 event.preventDefault();
                 let name = element[0].value;
@@ -249,25 +252,13 @@ export class SWSEActorSheet extends ActorSheet {
                 let itemData = names.map(name => {
                     return {
                         name: name,
-                        type: "language",
-                        data: {
-                            attributes: {
-                                0 : {key: "readable", value: true, override: false},
-                                1 : {key: "writable", value: true, override: false},
-                                2 : {key: "spoken", value: true, override: false},
-                                3 : {key: "characterReads", value: true, override: false},
-                                4 : {key: "characterWrites", value: true, override: false},
-                                5 : {key: "characterSpeaks", value: true, override: false},
-                                6 : {key: "silentCommunication", value: false, override: false},
-                                7 : {key: "visualCommunication", value: false, override: false}
-                            }
-                        }
+                        type: itemType,
+                        data: getDefaultDataByType(itemType)
                     }
                 })
 
                 this.actor.createEmbeddedDocuments('Item', itemData);
             }
-        }
 
     }
 
@@ -283,11 +274,36 @@ export class SWSEActorSheet extends ActorSheet {
         }
     }
 
-    _onShield(event) {
+    async _onConditionChange(event) {
+        event.stopPropagation();
+
+        let ids = this.actor.effects
+            .filter(effect => effect.icon?.includes("condition")).map(effect => effect.id)
+
+        await this.actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+        //this.actor.deleteEmbeddedDocuments("")
+
+        let statusEffect = CONFIG.statusEffects.find(e => e.changes && e.changes.find(c => c.key === 'condition' && c.value === event.currentTarget.value))
+        await this.activateStatusEffect(statusEffect);
+    }
+
+    async activateStatusEffect(statusEffect) {
+        if (statusEffect) {
+            const createData = foundry.utils.deepClone(statusEffect);
+            createData.label = game.i18n.localize(statusEffect.label);
+            createData["flags.core.statusId"] = statusEffect.id;
+            //if ( overlay ) createData["flags.core.overlay"] = true;
+            delete createData.id;
+            const cls = getDocumentClass("ActiveEffect");
+            await cls.create(createData, {parent: this.actor});
+        }
+    }
+
+    async _onShield(event) {
         let element = $(event.currentTarget);
         let type = element.data("action-type")
         let actor = this.actor;
-        switch(type){
+        switch (type) {
             case 'plus':
                 actor.shields = actor.system.shields.value + 5
                 break;
@@ -295,9 +311,17 @@ export class SWSEActorSheet extends ActorSheet {
                 actor.shields = actor.system.shields.value - 5
                 break;
             case 'toggle':
-                let statusEffect = CONFIG.statusEffects.find(e => e.id === "shield")
-                let tokens = Object.values(canvas.tokens.controlled).filter(token => token.document.actorId === (this.actor.id))
-                tokens.forEach(token => token.toggleEffect(statusEffect))
+
+                let ids = this.actor.effects
+                    .filter(effect => effect.icon?.includes("/shield.svg")).map(effect => effect.id)
+
+                await this.actor.deleteEmbeddedDocuments("ActiveEffect", ids);
+
+                if(ids.length === 0){
+                    let statusEffect = CONFIG.statusEffects.find(e => e.id === "shield")
+                    await this.activateStatusEffect(statusEffect);
+                }
+
                 break;
         }
     }
@@ -1523,3 +1547,46 @@ export class SWSEActorSheet extends ActorSheet {
 
 }
 
+
+
+function getHealthOptions(actor) {
+    let options = [];
+    options.push({name: "Set Override",
+            icon: '<i class="fas fa-edit">',
+            callback: async element => {
+                let overrideKey = element.data('override-key');
+                let overrideName = element.data('override-name');
+                let value = await Dialog.prompt({
+                    title: `Set ${overrideName}`,
+                    content: `<p>Set ${overrideName}</p><br/><input class="choice" type="number" data-option-key="">`,
+                    callback: html => {
+                        let find = html.find(".choice");
+
+                        for (let foundElement of find) {
+                            return foundElement.value;
+                        }
+                    }
+                })
+
+                let data = {};
+                data[overrideKey] = value;
+                await actor.safeUpdate(data);
+            }})
+
+    options.push({name: `Remove Override`,
+        icon: '<i class="fas fa-delete">',
+        callback: element =>{
+
+            let overrideKey = element.data('override-key');
+            let data = {};
+            data[overrideKey] = null;
+            actor.safeUpdate(data);
+        },
+        condition: element => {
+        let override = element[0].dataset["override"]
+        return !!override
+        }
+    })
+
+    return options;
+}
