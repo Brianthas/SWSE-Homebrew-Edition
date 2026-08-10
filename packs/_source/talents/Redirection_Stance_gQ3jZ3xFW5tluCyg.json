@@ -3,8 +3,8 @@
   "effects": [],
   "system": {
     "finalName": "",
-    "description": "As a <a href=\"https://swse.fandom.com/wiki/Reaction\" class=\"mw-redirect\" title=\"Reaction\">Reaction</a> once per encounter, you can make a <a href=\"https://swse.fandom.com/wiki/Lightsaber\" class=\"mw-redirect\" title=\"Lightsaber\">Lightsaber</a> attack against a being whose attack you successfully negated using the <b>Block</b> Talent. Only non-area melee attacks can be <b>Riposted</b> in this manner; you cannot use this Talent when negating the damage from melee <a href=\"https://swse.fandom.com/wiki/Area_Attacks\" title=\"Area Attacks\">Area Attacks</a> (such as those made with the <a href=\"https://swse.fandom.com/wiki/Whirlwind_Attack\" title=\"Whirlwind Attack\">Whirlwind Attack</a> feat).",
-    "textDescription": "",
+    "description": "<p><i>Homebrew Talent (tovec.wikidot.com/episode-vii)</i></p><p>Redirect Shot and Riposte are combined into this single talent. This allows one free counter-attack per turn, assuming you manage to negate the attack.</p>",
+    "textDescription": "Redirect Shot and Riposte are combined into this single talent. This allows one free counter-attack per turn, assuming you manage to negate the attack.",
     "sourceString": "",
     "attributes": {},
     "changes": [],
@@ -16,8 +16,8 @@
     "prerequisite": {
       "children": [
         {
-          "text": "Block talent",
-          "requirement": "Block",
+          "text": "Dueling Stance talent",
+          "requirement": "Dueling Stance",
           "type": "TALENT"
         },
         {
@@ -26,7 +26,7 @@
           "type": "BASE ATTACK BONUS"
         }
       ],
-      "text": "Block talent, and Base Attack Bonus 5",
+      "text": "Dueling Stance talent, and Base Attack Bonus 5",
       "type": "AND"
     },
     "categories": [
@@ -62,10 +62,10 @@
     "talentTreeSource": "",
     "talentTreeUrl": "https://swse.fandom.com/wiki/Lightsaber_Combat_Talent_Tree",
     "bonusTalentTree": "",
-    "source": "Star Wars Saga Edition Knights of the Old Republic Campaign Guide",
+    "source": "Star Wars Saga Edition Core Rulebook",
     "cost": "0"
   },
-  "name": "Riposte",
+  "name": "Redirection Stance",
   "flags": {},
   "type": "talent",
   "folder": "DG4mM6KEY51ryMWX",
@@ -75,16 +75,16 @@
     "coreVersion": "14.365",
     "systemId": "swse",
     "systemVersion": "13.2.4",
-    "createdTime": 1734385308128,
-    "modifiedTime": 1786070304973,
+    "createdTime": 1734385308047,
+    "modifiedTime": 1786070305931,
     "lastModifiedBy": "7VleqHaHleb9nZ9P",
     "exportSource": null
   },
-  "_id": "ZlLAxQ4dKuW79pjQ",
+  "_id": "gQ3jZ3xFW5tluCyg",
   "sort": 0,
   "ownership": {
     "default": 0,
     "tih8Q1fJUuDFWVCX": 3
   },
-  "_key": "!items!ZlLAxQ4dKuW79pjQ"
+  "_key": "!items!gQ3jZ3xFW5tluCyg"
 }
