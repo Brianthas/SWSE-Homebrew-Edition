@@ -1,53 +1,46 @@
 # Icon Credits
 
-## game-icons.net (Lorc, Delapouite & contributors)
+## Drawn for this system
 
-The following folders contain icons sourced (in whole or in part) from the
-[Foundry VTT Starfinder 2e (sf2e)](https://github.com/foundryvtt/sf2e) system,
-which in turn sources most of its icon set from
-[game-icons.net](https://game-icons.net), created by Lorc, Delapouite, and
-contributors.
+`armor/`, `species/`, `force-power/`, `force-regimen/`, `force-technique/` and `weapon/` were drawn in code for
+this system and contain no third-party art, except the files named below.
 
-- `item/` (all subfolders: weapons, armor, shields, vehicles, held-items,
-  worn-items, consumables, unarmed-attacks, etc.)
-- `status/conditions/`, `status/conditions-2/`
-- `hazard/hazards/`
-- `talent/abilities/`, `talent/features/`, `talent/spells/`, `talent/effects/`
-- `species/ancestries/`
-- `class/class-icons/`, `class/classes/`
-- `other/actions/`, `other/damage/`, `other/mdi/`, `other/misc/`,
-  `other/default-icons/`
+## game-icons.net
 
-These works are licensed under the
-[Creative Commons Attribution 3.0 Unported License (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
-No changes were made beyond selection/organization into the folders above.
+These are shapes from [game-icons.net](https://game-icons.net), licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) except where marked CC0. Changes: each shape is
+coloured, lit and set on a drawn background.
 
-Excluded on purpose (not redistributable / not relevant to this project):
-`iconics/` (PF2e iconic character art, exclusively licensed to the PF2e
-project), `deities/`, and `pathfinder-society/`.
+- `class/`, `droid-system/`, `equipment/`, `feat/`, `force-secret/` and `talent/`, except each folder's
+  `default.png`. The Jedi, Jedi Master and Holocron Loremaster shapes are this system's own.
+- `force-power/`: Cloak and Shatterpoint.
+- `force-technique/`: Force Point Recovery, Force Power Mastery, Language Absorption, and Improved Cloak, Dark
+  Transfer, Force Trance, Move Light Object, Sense Force, Sense Surroundings, Shatterpoint and Telepathy.
+- `weapon/`: Combat Gloves, Power Gloves and Shock Gloves.
+- `item/weapons/fist.webp`, the unarmed attack.
 
-## game-icons.net (direct download)
+Icons made by:
 
-`class/*.png` (the per-class icons in the Classes tab) come from a direct
-[game-icons.net](https://game-icons.net) export rather than by way of sf2e, and
-are likewise CC BY 3.0. Artists whose work is used there:
+- Andy Meneely (<http://www.se.rit.edu/~andy/>)
+- Carl Olsen (<https://twitter.com/unstoppableCarl>)
+- Caro Asercion
+- Cathelineau
+- DarkZaitzev (<http://darkzaitzev.deviantart.com>)
+- Delapouite (<https://delapouite.com>)
+- HeavenlyDog (<http://www.gnomosygoblins.blogspot.com>)
+- John Colburn (<http://ninmunanmu.com>)
+- Lorc (<http://lorcblog.blogspot.com>)
+- Lord Berandas (<http://berandas.deviantart.com>)
+- Lucas
+- Pierre Leducq
+- PriorBlue
+- Quoting
+- Sbed (<http://opengameart.org/content/95-game-icons>)
+- Skoll
+- SpencerDub
+- Zeromancer (CC0)
 
-- **Delapouite** - <https://delapouite.com>
-- **Lorc** - <https://lorcblog.blogspot.com>
-- **sbed** - <http://opengameart.org/content/95-game-icons>
-- **Caro Asercion**
-- **DarkZaitzev** - <http://darkzaitzev.deviantart.com>
+## The original system
 
-Changes made: recoloured to white-on-black and renamed after the SWSE class each
-icon represents. (`class/Jedi_Knight` is not from this set - that class reuses
-the project's own lightsaber art at `icon/weapon/Lightsaber.png`.)
-
-### Attribution notice (required by CC BY 3.0)
-
-> Icons by Lorc, Delapouite & contributors (https://game-icons.net), used
-> under the Creative Commons Attribution 3.0 Unported License
-> (https://creativecommons.org/licenses/by/3.0/), sourced via the Foundry VTT
-> Starfinder 2e system (https://github.com/foundryvtt/sf2e).
-
-This notice should appear in the project README (Credits/Acknowledgements
-section) and/or `system.json` if it supports an attribution field.
+`status/` and the `default.png` files come from
+[Foundry-VTT-StarWars-SagaEdition](https://github.com/kypvalanx/Foundry-VTT-StarWars-SagaEdition).

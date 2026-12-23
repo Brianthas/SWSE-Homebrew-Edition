@@ -253,20 +253,20 @@ personal fork), that's the one to use:
 
 ### Icon art
 
-Many item/feat/talent/power icons come from the
-[Foundry VTT Starfinder 2e (sf2e)](https://github.com/foundryvtt/sf2e) system,
-which in turn sources most of its icon set from
-[game-icons.net](https://game-icons.net), created by **Lorc**, **Delapouite**,
-and contributors, licensed under the
-[Creative Commons Attribution 3.0 Unported License (CC BY 3.0)](https://creativecommons.org/licenses/by/3.0/).
+The pictures were drawn in code for this system, or are shapes from
+[game-icons.net](https://game-icons.net) that this system colours, lights and
+sets on a drawn background. The shapes are by **Lorc**, **Delapouite** and
+others, licensed under
+[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) except where marked
+CC0. [`icon/CREDITS.md`](icon/CREDITS.md) names every artist and which folders
+hold what.
 
-> Icons by Lorc, Delapouite & contributors (<https://game-icons.net>), used
-> under the Creative Commons Attribution 3.0 Unported License
-> (<https://creativecommons.org/licenses/by/3.0/>), sourced via the Foundry VTT
-> Starfinder 2e system (<https://github.com/foundryvtt/sf2e>).
-
-See [`icon/CREDITS.md`](icon/CREDITS.md) for the exact folder-by-folder
-breakdown of what was sourced from where.
+A world made on an older version gets the new pictures the first time the GM
+opens it: items, tokens, effects and macros on a shared placeholder, or on a
+picture the system no longer ships, take the compendium's. A picture you
+uploaded yourself stays. For something imported later, the GM runs
+`game.swse.replaceIcons()` in the console (F12). Items in a world's own
+compendiums are not changed.
 
 ### Font
 
