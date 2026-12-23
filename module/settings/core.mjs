@@ -17,6 +17,14 @@ export function registerSystemSettings() {
     });
 
 
+    // Bookkeeping only: replace-icons.mjs has pointed this world at the current pictures.
+    game.settings.register("swse", "iconsReplaced", {
+        scope: "world",
+        config: false,
+        default: false,
+        type: Boolean
+    });
+
     // Substitutions the GM made in the statblock import dialog, so the same wiki name resolves by
     // itself next time. Hidden from the settings sheet because it is accumulated data, not a knob:
     // it is read and written by module/import/, and dumped via game.swse.exportLearnedAliases().

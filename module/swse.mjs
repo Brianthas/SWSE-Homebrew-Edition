@@ -21,6 +21,7 @@ import {StatblockImportApp, initializeStatblockImportButton} from "./import/stat
 import {exportLearnedAliases, clearLearnedAliases} from "./import/statblock-resolver.mjs";
 import {actorSkillNames, buildRollContent, checkTitle} from "./common/chatMessageHelpers.mjs";
 import {SWSETokenDocument} from "./token/token-document.mjs";
+import {replaceIcons, replaceIconsOnce} from "./common/replace-icons.mjs";
 import {CharacterDataModel} from "./actor/data/characterdata.mjs";
 import {VehicleDataModel} from "./actor/data/vehicledata.mjs";
 import {BeastDataModel} from "./actor/data/beastdata.mjs";
@@ -74,6 +75,7 @@ Hooks.once('init', async function () {
         generateCompendiums, deleteEmptyCompendiums, clearEmptyCompendiums, deleteActorsByName,
         toggleActiveEffect,
         exportLearnedAliases, clearLearnedAliases,
+        replaceIcons,
         applications: {
             SWSECompendiumBrowser,
             StatblockImportApp
@@ -256,6 +258,10 @@ Hooks.once("ready", () => {
     });
 
     removeAgeTraitsFromWorld().then(() => {});
+    replaceIconsOnce().catch(error => {
+        console.error("SWSE | The pictures were not all updated. It tries again the next time the world opens.", error);
+        ui.notifications.error("SWSE | The pictures were not all updated; the console has the reason. It tries again the next time the world opens.");
+    });
 });
 
 /**
