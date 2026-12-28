@@ -34,13 +34,16 @@ export function usesManualRollEntry(actor) {
  * @returns {Promise<Roll|null>} the evaluated roll, or null if the player cancelled the prompt
  */
 export async function rollFormula(baseFormula, data, {actor, label = "", advantageMode} = {}) {
-    if (!usesManualRollEntry(actor)) {
-        return rollNormally(applyRollMode(baseFormula, advantageMode), data);
-    }
-    // Advantage/disadvantage is deliberately not applied here. The player rolled their own dice
-    // and is telling us the single number they kept, so rewriting 1d20 into 2d20kh1 would ask
+    // Advantage/disadvantage is deliberately not applied to a prompt. The player rolled their own
+    // dice and is telling us the single number they kept, so rewriting 1d20 into 2d20kh1 would ask
     // them to re-resolve something they already settled at the table.
-    return promptForRollResult(baseFormula, data, label);
+    const roll = usesManualRollEntry(actor)
+        ? await promptForRollResult(baseFormula, data, label)
+        : await rollNormally(applyRollMode(baseFormula, advantageMode), data);
+    // How the roll was made, for a Force Point reroll of its card. The roll's own formula will not
+    // do: a typed total is a flat number with no die left in it.
+    if (roll) roll.options.madeFrom = {formula: new Roll(baseFormula, data).formula, advantageMode};
+    return roll;
 }
 
 async function rollNormally(formula, data) {

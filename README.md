@@ -183,6 +183,27 @@ loads the world.
 On the sheet, hovering an attack's bonus or damage in the Attacks panel lists the
 total and every modifier in it.
 
+### Rerolling with a Force Point
+
+Right-click the card of a d20 roll and choose **Spend a Force Point: Reroll**. The
+new roll replaces the old one on the card, which notes the total it replaced. It
+works on attacks, skill and ability checks, Force powers, Initiative and
+`/roll 1d20`, for whoever made the roll and for the GM.
+
+- A daily Force Point is spent first, then a Bonus Force Point. With none left,
+  nothing is rolled.
+- A roll made with Advantage or Disadvantage is rerolled the same way. A character
+  set to enter their own results is asked for the new one.
+- On a Full Attack you pick which attack to reroll.
+- An attack keeps its damage dice, unless the new d20 makes it a critical or stops
+  it being one. Then the damage is rolled again.
+- Hit or miss, a Force power's DC table and the combat tracker follow the new roll.
+- A reroll does not undo damage already applied from the card. A healing power adds
+  what the new result is worth above the first, and never takes healing back.
+- A vehicle's attack is paid for by the crew member who made it.
+
+Attack and Force power cards from before this version cannot be rerolled.
+
 ## Armor
 
 Worn armor reduces speed by 5 feet and applies its Armor Check Penalty (-2, none

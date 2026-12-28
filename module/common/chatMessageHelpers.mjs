@@ -43,7 +43,10 @@ export function checkTitle(label, skillNames = []) {
 // literal string "undefined" at the top of its chat card.
 //
 // The check's name arrives as the message flavor, which Foundry draws above this content.
-export function buildRollContent(formula, roll, notes = [], itemFlavor = "") {
+//
+// `rollNotes` are the notes this roll's own result produced (Exceptional Skill, healing). They are
+// marked so a Force Point reroll replaces them and keeps the rest (force-point-reroll.mjs).
+export function buildRollContent(formula, roll, notes = [], itemFlavor = "", rollNotes = []) {
     // data-action="expandRoll" and the .wrapper inside .dice-tooltip are both load-bearing, and
     // both were missing. Core collapses a roll breakdown with `grid-template-rows: 0fr` on
     // .dice-tooltip and relies on `.wrapper { overflow: hidden }` to clip it, then toggles an
@@ -67,7 +70,7 @@ ${itemFlavor}
             </div>
         </div>
         ${chips.length ? `<div class="swse-chips">${chips.map(chip => `<span class="swse-chip${chip.negative ? " is-negative" : ""}">${escapeHTML(chip.text)}</span>`).join("")}</div>` : ""}
-        ${notes.length ? `<div class="swse-card-notes">${notes.map(note => `<div>${note}</div>`).join("")}</div>` : ""}
+        ${notes.length || rollNotes.length ? `<div class="swse-card-notes">${notes.map(note => `<div>${note}</div>`).join("")}${rollNotes.map(note => `<div class="swse-roll-note">${note}</div>`).join("")}</div>` : ""}
     </div>`
 }
 

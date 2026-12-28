@@ -25,6 +25,7 @@ import {makeAttack, makeDamageOnlyRoll} from "./attack/attackDelegate.mjs";
 import {Attack, CUSTOM_ATTACK_PREFIX} from "./attack/attack.mjs";
 import {actorSkillNames, buildRollContent, checkTitle} from "../common/chatMessageHelpers.mjs";
 import {manualRollNotes, rollFormula} from "../common/manual-roll.mjs";
+import {applyExceptionalSkill, applyItemHealing} from "../common/check-effects.mjs";
 
 
 // noinspection JSClosureCompilerSyntax
@@ -441,7 +442,7 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
         const roll = await rollFormula(formula, this.actor.system, {actor: this.actor, label: flavor});
         if (!roll) return;   // prompt cancelled
 
-        let content = buildRollContent(roll.formula, roll, manualRollNotes(roll), "");
+        let content = buildRollContent(roll.formula, roll, [], "", manualRollNotes(roll));
         await toChat(content, this.object, flavor, {rollResult: roll});
 
         const update = {"system.deflectCount": deflectCount + 1}
@@ -1203,7 +1204,7 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
 
         let exceptionalSkills = getInheritableAttribute({entity: this.object, attributeKey: "exceptionalSkill", reduce:"VALUES_TO_LOWERCASE"})
 
-        const exceptionalSkill = exceptionalSkills.includes(label)
+        const exceptionalSkill = exceptionalSkills.includes(label?.toLowerCase())
 
         // Homebrew skill substitution: a talent/feat may let another skill's modifier stand in for
         // this one, usually only for SOME uses of it, so ask rather than assume. "Always"
@@ -1249,16 +1250,10 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
 
             // Per-iteration, so a comma-separated multi-formula roll doesn't repeat the previous
             // formula's notes on the next card.
-            const rollNotes = notes.concat(manualRollNotes(roll));
-            if(exceptionalSkill){
-                for (const die of roll.dice) {
-                    if(die.faces === 20 && die.total > 1 && die.total < 8){
-                        const difference = 8 - die.total
-                        roll._total = roll._total + difference;
-                        die.results = [{result:8, active: true}]
-                        rollNotes.push("Exceptional Skill")
-                    }
-                }
+            const rollNotes = manualRollNotes(roll);
+            if (exceptionalSkill) {
+                rollNotes.push(...applyExceptionalSkill(roll));
+                roll.options.madeFrom.exceptionalSkill = true;
             }
 
             if (changeKey) {
@@ -1280,76 +1275,20 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
             } else {
                 const context = {rollResult: roll};
                 let itemFlavor = "";
-                let healingNotes = [];
                 if (item) {
                     let activeItem = this.actor.items.get(item);
                     if(activeItem) {
                         itemFlavor = activeItem.getRollFlavor(roll.total);
-                        healingNotes = await this.#applyItemHealing(activeItem, roll.total);
+                        const healing = await applyItemHealing(activeItem, roll.total);
+                        rollNotes.push(...healing.notes);
+                        Object.assign(roll.options.madeFrom, {item: activeItem.uuid, healed: healing.healed});
                     }
                 }
 
-                let content = buildRollContent(formula, roll, rollNotes.concat(healingNotes), itemFlavor);
+                let content = buildRollContent(formula, roll, notes, itemFlavor, rollNotes);
                 await toChat(content, this.object, flavor, context);
             }
         }
-    }
-
-    /**
-     * Homebrew: an item can declare healing it delivers on a successful check, as `healing`
-     * changes shaped "DC:formula" - the same "DC:text" shape the existing `check` key uses, so
-     * Vital Transfer reads:
-     *
-     *     healing = 15:2 * @level
-     *     healing = 20:3 * @level
-     *     healing = 25:4 * @level
-     *
-     * The highest DC the check beat wins. The formula is evaluated against each *targeted*
-     * actor's own data, not the caster's, because Vital Transfer heals a multiple of the
-     * target's character level - @level is the target's total character level.
-     *
-     * Healing goes through SWSEActor#applyHealing, which posts a message the active GM resolves,
-     * so a player can heal another player's character without needing update permission on it.
-     *
-     * @param item {SWSEItem} the item being rolled
-     * @param rollTotal {number} the check result
-     * @returns {Promise<string[]>} notes to append to the chat card
-     * @private
-     */
-    async #applyItemHealing(item, rollTotal) {
-        const entries = getInheritableAttribute({entity: item, attributeKey: "healing", reduce: "VALUES"})
-            .map(entry => {
-                const separator = entry.indexOf(":");
-                return separator < 0 ? null : {dc: parseInt(entry.slice(0, separator)), formula: entry.slice(separator + 1).trim()};
-            })
-            .filter(entry => entry && !isNaN(entry.dc) && entry.formula);
-
-        if (!entries.length) return [];
-
-        const met = entries.filter(entry => rollTotal >= entry.dc);
-        if (!met.length) return [`No healing: the check did not reach DC ${Math.min(...entries.map(e => e.dc))}.`];
-
-        const best = met.reduce((a, b) => b.dc > a.dc ? b : a);
-
-        // Targeted tokens, not selected ones: the caster's own token is normally the selected
-        // one, and every healing power in the system targets someone else.
-        const targets = Array.from(game.user.targets).map(token => token.actor).filter(actor => !!actor);
-        if (!targets.length) return [`<b>DC ${best.dc}</b> healing is available - target a token and roll again to apply it.`];
-
-        const notes = [];
-        for (const target of targets) {
-            try {
-                const healRoll = await new Roll(best.formula, {...target.system, level: target.characterLevel}).roll();
-                await target.applyHealing({heal: healRoll.total});
-                notes.push(`Heals <b>${target.name}</b> for <b>${healRoll.total}</b> hit points (DC ${best.dc}).`);
-            } catch (e) {
-                // A hand-typed healing formula that doesn't parse shouldn't take the whole roll
-                // down with it - the check result still matters even if the healing can't apply.
-                console.warn(`SWSE | could not apply healing "${best.formula}" from ${item.name} to ${target.name}`, e);
-                notes.push(`Could not apply healing from ${item.name}: <code>${best.formula}</code> is not a valid formula.`);
-            }
-        }
-        return notes;
     }
 
     /**
@@ -1802,7 +1741,7 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
         // PF2e's form for a check made with another skill, as in "Initiative: Perception".
         let flavor = `${titleCase(targetLabel)}: ${subName}`;
         if (advantageMode) flavor += advantageMode === "advantage" ? " (Advantage)" : " (Disadvantage)";
-        return toChat(buildRollContent(roll.formula, roll, manualRollNotes(roll)), this.object, flavor, {rollResult: roll});
+        return toChat(buildRollContent(roll.formula, roll, [], "", manualRollNotes(roll)), this.object, flavor, {rollResult: roll});
     }
 
     /**
@@ -2374,7 +2313,7 @@ export class SWSEActorSheet extends foundry.appv1.sheets.ActorSheet {
         let flavor = checkTitle(label, actorSkillNames(this.actor));
         if (advantageMode === "advantage") flavor += " (Advantage)";
         if (advantageMode === "disadvantage") flavor += " (Disadvantage)";
-        await toChat(buildRollContent(roll.formula, roll, manualRollNotes(roll)), this.actor, flavor, {rollResult: roll});
+        await toChat(buildRollContent(roll.formula, roll, [], "", manualRollNotes(roll)), this.actor, flavor, {rollResult: roll});
     }
 
     /**

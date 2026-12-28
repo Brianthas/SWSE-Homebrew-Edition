@@ -760,6 +760,22 @@ export async function makeDamageOnlyRoll(data) {
     return cls.create(new cls(messageData));
 }
 
+/**
+ * The attack card's HTML. The card carries the weapon names, Full Attack and Advantage itself, so
+ * the message has no flavor line repeating them.
+ * @param views {object[]} attackCardView results
+ */
+export async function renderAttackCard(views, {fullAttack = false, penalties = "", advantageMode} = {}) {
+    const template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-chat-card.hbs");
+    return template({
+        attacks: views,
+        fullAttack,
+        penalties,
+        advantage: advantageMode === "advantage" ? "Advantage" : advantageMode === "disadvantage" ? "Disadvantage" : "",
+        targetsEnabled: game.settings.get("swse", "enableTargetResultsOnAttackCard")
+    });
+}
+
 export async function makeAttack(data) {
     const actor = fromUuidSync(data.actorUUID)
     let attacks = applyFullAttackPenalties(actor, await getAttacks(actor.attack, data));
@@ -780,18 +796,17 @@ export async function makeAttack(data) {
         }
 
         views.push(attackCardView(resolvedAttack, attack))
-        resolvedAttackData.push(resolvedAttack)
+        // source: what a Force Point reroll needs to rebuild this attack (force-point-reroll.mjs).
+        resolvedAttackData.push({
+            ...resolvedAttack,
+            source: {attack: attack.toJSON, changes: data.changes ?? [], advantageMode: data.advantageMode}
+        })
     }
 
-    // The card carries the weapon names, Full Attack and Advantage itself, so the message has no
-    // flavor line repeating them.
-    const template = await foundry.applications.handlebars.getTemplate("systems/swse/templates/actor/parts/attack/attack-chat-card.hbs");
-    const content = template({
-        attacks: views,
+    const content = await renderAttackCard(views, {
         fullAttack: attacks.length > 1,
         penalties: roundPenaltyText(attacks),
-        advantage: data.advantageMode === "advantage" ? "Advantage" : data.advantageMode === "disadvantage" ? "Disadvantage" : "",
-        targetsEnabled: game.settings.get("swse", "enableTargetResultsOnAttackCard")
+        advantageMode: data.advantageMode
     });
     const pool = foundry.dice.terms.PoolTerm.fromRolls(rolls);
     let roll = Roll.fromTerms([pool]);

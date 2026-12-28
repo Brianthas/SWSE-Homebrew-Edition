@@ -22,6 +22,7 @@ import {exportLearnedAliases, clearLearnedAliases} from "./import/statblock-reso
 import {actorSkillNames, buildRollContent, checkTitle} from "./common/chatMessageHelpers.mjs";
 import {SWSETokenDocument} from "./token/token-document.mjs";
 import {replaceIcons, replaceIconsOnce} from "./common/replace-icons.mjs";
+import {initializeForcePointReroll} from "./common/force-point-reroll.mjs";
 import {CharacterDataModel} from "./actor/data/characterdata.mjs";
 import {VehicleDataModel} from "./actor/data/vehicledata.mjs";
 import {BeastDataModel} from "./actor/data/beastdata.mjs";
@@ -99,6 +100,7 @@ Hooks.once('init', async function () {
     initializePolyglot();
     initializeCompendiumButtons();
     initializeStatblockImportButton();
+    initializeForcePointReroll();
 
     Hooks.on("updateCombat", (combat, updateData, updateOptions)=>{
         //console.log(combat.combatant.actor.name)

@@ -1598,15 +1598,9 @@ export class Attack {
         let attackRoll = this.attackRoll;
         await attackRoll.roll();
 
-        let d20Value = d20Result(attackRoll);
-        let autoMiss = this.isAutomaticMiss(d20Value);
-        let critical = this.targetType.criticalHitEnabled && this.isCritical(d20Value);
-        let autoHit = this.isCritical(d20Value, true)
+        const {autoMiss, critical, autoHit, areaAttack} = this.outcomeOf(d20Result(attackRoll));
 
-        const areaAttack = this.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET;
-
-        let damageRoll = this.damageRoll;
-        damageRoll = this.processDamage(critical, damageRoll, areaAttack);
+        const damageRoll = this.processDamage(critical, this.damageRoll, areaAttack);
         await damageRoll.roll();
 
         const response = {
@@ -1671,6 +1665,79 @@ export class Attack {
         this.advantageMode = undefined;
 
         return response;
+    }
+
+    /**
+     * What this attack's natural d20 decides on its own, before any Defense is compared.
+     *
+     * @param d20Value {number} the die that counts
+     * @return {{autoMiss: boolean, critical: boolean, autoHit: boolean, areaAttack: boolean}}
+     */
+    outcomeOf(d20Value) {
+        return {
+            autoMiss: this.isAutomaticMiss(d20Value),
+            critical: this.targetType.criticalHitEnabled && this.isCritical(d20Value),
+            autoHit: this.isCritical(d20Value, true),
+            areaAttack: this.targetType.type !== Attack.TARGET_TYPES.SINGLE_TARGET
+        };
+    }
+
+    /**
+     * Puts a new d20 into an attack that resolve() already resolved. Every modifier, target and
+     * Defense stays as it was when the attack was rolled. The damage dice stay too, unless the new
+     * d20 makes the attack a critical or stops it being one: then damage is rolled again, because
+     * a critical rolls different dice.
+     *
+     * @param resolved {object} resolve()'s result as the chat message stores it (rolls as plain data)
+     * @param die {Die} the evaluated new d20 term
+     * @param changes {[{key: string, value: string}]} the one-off modifiers the attack was rolled with
+     * @return {Promise<object>} the same shape resolve() returns
+     */
+    async resolveReroll(resolved, die, changes = []) {
+        const withDie = (data) => {
+            const terms = Roll.fromData(data).terms;
+            terms[terms.findIndex(term => term.faces === 20)] = die;
+            return Roll.fromTerms(terms);
+        };
+        const attack = withDie(resolved.attack);
+        const outcome = this.outcomeOf(d20Result(attack));
+        const {critical, autoMiss, areaAttack} = outcome;
+
+        let newDamage;
+        if (critical !== resolved.rangeBreakdown[0].critical) {
+            this.temporaryChanges = changes;
+            newDamage = this.processDamage(critical, this.damageRoll, areaAttack);
+            this.temporaryChanges = [];
+            await newDamage.roll();
+        }
+        const damageFor = (data, context) => newDamage ? this.makeVariantRoll(newDamage, context) : Roll.fromData(data);
+
+        const rangeBreakdown = resolved.rangeBreakdown.map(band => {
+            const bandAttack = withDie(band.attack);
+            const damage = damageFor(band.damage, {range: band.range});
+            return {
+                ...band,
+                attack: bandAttack,
+                damage,
+                critical,
+                fail: autoMiss,
+                targets: band.targets.map(target => ({
+                    ...target,
+                    ...targetOutcome(parseInt(bandAttack.total), target.defense, outcome),
+                    adjustedAttackRoll: parseInt(bandAttack.total),
+                    damage: damage.total
+                }))
+            };
+        });
+
+        return {
+            ...resolved,
+            attack,
+            damage: damageFor(resolved.damage, {}),
+            rangeBreakdown,
+            attackSummaries: JSON.stringify(rangeBreakdown.flatMap(band => band.targets)),
+            damageRerolled: !!newDamage
+        };
     }
 
     /**
@@ -2070,9 +2137,11 @@ function modifyRollForCriticalEvenOnAreaAttack(attack, damageRoll) {
 }
 
 
-function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
-    let reflexDefense = actor.system.defense.reflex.total;
-    const attackRollTotal = parseInt(attackRoll.total);
+/**
+ * One target's result for an attack total against its Reflex Defense.
+ * @return {{result: string, highlight: "hit"|"miss"}}
+ */
+export function targetOutcome(attackRollTotal, reflexDefense, {autoMiss, autoHit, critical, areaAttack}) {
     let isMiss = Attack.isMiss(attackRollTotal, reflexDefense, autoHit, autoMiss)
     const hitsTargetedArea = attackRollTotal >= 10;
     isMiss = areaAttack ? isMiss || !hitsTargetedArea : isMiss
@@ -2092,6 +2161,13 @@ function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, da
     } else {
         targetResult = "Hit";
     }
+    return {result: targetResult, highlight: targetResult.includes("Miss") ? "miss" : "hit"};
+}
+
+
+function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, damage, attack) {
+    let reflexDefense = actor.system.defense.reflex.total;
+    const attackRollTotal = parseInt(attackRoll.total);
 
     let conditionalDefenses =
         getInheritableAttribute({
@@ -2105,8 +2181,7 @@ function toTarget(actor, attackRoll, autoMiss, autoHit, critical, areaAttack, da
         defense: reflexDefense,
         defenseType: 'Ref',
         adjustedAttackRoll: attackRollTotal,
-        highlight: targetResult.includes("Miss") ? "miss" : "hit",
-        result: targetResult,
+        ...targetOutcome(attackRollTotal, reflexDefense, {autoMiss, autoHit, critical, areaAttack}),
         conditionalDefenses: conditionalDefenses,
         uuid: actor.uuid,
         notes: attack.notes,

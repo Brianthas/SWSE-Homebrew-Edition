@@ -41,6 +41,7 @@
                     {{#each band.notes as |note|}}<div class="swse-card-note"><a href="{{note.href}}">{{note.value}}</a></div>{{/each}}
                 </div>
             {{/each}}
+            {{#each attack.rerolls as |line|}}<div class="swse-card-note">{{line}}</div>{{/each}}
             <div class="swse-card-buttons">
                 <button type="button" data-action="apply-attack" data-type="damage" data-attack-summary="{{attack.attackSummaries}}" data-apply="{{attack.apply}}"><i class="fas fa-explosion"></i><span>Damage</span></button>
                 <button type="button" data-action="apply-attack" data-type="half" data-attack-summary="{{attack.attackSummaries}}" data-apply="{{attack.apply}}"><i class="fas fa-circle-half-stroke"></i><span>Half</span></button>

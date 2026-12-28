@@ -66,7 +66,8 @@ function applyPayload(damage, damageType, lightsaber) {
 }
 
 /**
- * @param resolved {{rangeBreakdown: object[], attackSummaries: string}} Attack#resolve's result
+ * @param resolved {{rangeBreakdown: object[], attackSummaries: string, rerolls: string[]|undefined}}
+ *        Attack#resolve's result; after a Force Point reroll, with one line per reroll
  * @param attack {Attack}
  */
 export function attackCardView(resolved, attack) {
@@ -90,6 +91,7 @@ export function attackCardView(resolved, attack) {
         critical: bands.some(b => b.attack.critical),
         fail: bands.length > 0 && bands.every(b => b.attack.fail),
         bands,
+        rerolls: resolved.rerolls ?? [],
         attackSummaries: resolved.attackSummaries ?? "[]",
         apply: applyPayload(bands[0]?.damage.total, damageType, attack.isLightsaberAttack),
         notesHTML: attack.notesHTML
