@@ -1,10 +1,10 @@
 /**
  * Base TypeDataModel for Item system data.
  *
- * V14 deprecates the legacy template.json auto-inferred schema (removed in V16) in favor of
- * explicit TypeDataModel classes registered via CONFIG.Item.dataModels. Without one, item system
- * data silently resets to template.json's bare defaults on every prepareData() pass after the
- * first - this class (and the per-type classes built on it) is the fix.
+ * The subtypes are listed under `documentTypes` in system.json, and the classes built on this one
+ * are registered via CONFIG.Item.dataModels in swse.mjs. They were ported from template.json, which
+ * V14 deprecated and this system removed after v1.13.0. Comments in this folder that cite it
+ * describe that file: `git show v1.13.0:template.json`.
  */
 export default class ItemSystemDataModel extends foundry.abstract.TypeDataModel {
     /**

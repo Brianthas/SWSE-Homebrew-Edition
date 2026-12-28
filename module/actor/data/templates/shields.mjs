@@ -6,6 +6,7 @@ export class ShieldFields {
     static get common() {
         return {
             value: new fields.NumberField({
+                initial: 0,
                 step: 5,
                 integer: true,
                 min: 0,

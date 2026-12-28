@@ -211,6 +211,45 @@
       "path": "lang/en.json"
     }
   ],
+  "documentTypes": {
+    "Actor": {
+      "character": {},
+      "vehicle": {},
+      "beast": {}
+    },
+    "Item": {
+      "weapon": {},
+      "armor": {},
+      "equipment": {},
+      "feat": {},
+      "talent": {},
+      "species": {},
+      "class": {},
+      "upgrade": {},
+      "forcePower": {},
+      "starShipManeuver": {},
+      "affiliation": {},
+      "forceTechnique": {},
+      "forceSecret": {},
+      "forceRegimen": {},
+      "classFeature": {},
+      "trait": {},
+      "template": {},
+      "vehicleSystem": {},
+      "vehicleTemplate": {},
+      "vehicleBaseType": {},
+      "language": {},
+      "background": {},
+      "destiny": {},
+      "beastAttack": {},
+      "beastSense": {},
+      "beastType": {},
+      "beastQuality": {},
+      "droid system": {},
+      "hazard": {},
+      "implant": {}
+    }
+  },
   "grid": {
     "distance": 1,
     "units": "squares"

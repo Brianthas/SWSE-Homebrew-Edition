@@ -28,8 +28,8 @@ jobs:
       - name: Prove the validator can fail
         run: npm run packs:validate:test
 
-      - name: Validate system.json and template.json
-        run: node -e "for (const f of ['system.json','template.json']) { JSON.parse(require('fs').readFileSync(f,'utf8')); console.log(f + ' OK'); }"
+      - name: Validate system.json
+        run: node -e "JSON.parse(require('fs').readFileSync('system.json','utf8')); console.log('system.json OK');"
 
       - name: Lint
         run: npm run lint

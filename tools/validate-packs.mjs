@@ -69,7 +69,6 @@ if (!existsSync(sourceRoot)) {
 // The system declares which document class each pack holds, and which subtypes exist for that
 // class. Read both rather than hardcoding: a new subtype should not need this file edited.
 const system = JSON.parse(readFileSync(join(repoRoot, "system.json"), "utf8"));
-const template = JSON.parse(readFileSync(join(repoRoot, "template.json"), "utf8"));
 
 const packClass = new Map(); // directory name under _source -> "Item" | "Actor" | "Macro" | ...
 for (const pack of system.packs ?? []) {
@@ -77,10 +76,8 @@ for (const pack of system.packs ?? []) {
 }
 
 const validTypes = new Map(); // document class -> Set of declared subtypes
-for (const [documentClass, section] of Object.entries(template)) {
-  if (documentClass === "Item" || documentClass === "Actor") {
-    validTypes.set(documentClass, new Set(section.types ?? []));
-  }
+for (const [documentClass, subtypes] of Object.entries(system.documentTypes)) {
+  validTypes.set(documentClass, new Set(Object.keys(subtypes)));
 }
 
 const files = walk(sourceRoot);
