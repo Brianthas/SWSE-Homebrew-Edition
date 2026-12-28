@@ -193,7 +193,7 @@ works on attacks, skill and ability checks, Force powers, Initiative and
 - A daily Force Point is spent first, then a Bonus Force Point. With none left,
   nothing is rolled.
 - A roll made with Advantage or Disadvantage is rerolled the same way. A character
-  set to enter their own results is asked for the new one.
+  set to enter their own results is asked for the new one, except on an attack.
 - On a Full Attack you pick which attack to reroll.
 - An attack keeps its damage dice, unless the new d20 makes it a critical or stops
   it being one. Then the damage is rolled again.
