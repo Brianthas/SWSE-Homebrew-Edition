@@ -116,7 +116,7 @@ class SWSEActor extends Actor {
             //this.initializeCharacterSettings();
 
 
-        this.handleActorLinks(this.system);
+        this.handleActorLinks();
         let promise = this.handleTokenupdates();
 
         super.prepareData();
@@ -127,7 +127,7 @@ class SWSEActor extends Actor {
     }
 
 
-    handleActorLinks(system) {
+    handleActorLinks() {
         for (let link of this.actorLinks) {
             let linkedActor = fromUuidSync(link.uuid);
             if (!linkedActor) continue;
@@ -151,17 +151,6 @@ class SWSEActor extends Actor {
                     "type": "vehicle",
                     "system.settings.isNPC": true
                 }, {updateChanges: false});
-
-            } else if (system.settings.isNPC && this.prototypeToken.actorLink) {
-                const documents = canvas.tokens?.placeables
-                    ?.filter(t => t.actor?.id === this.id)
-                    .map(t => t.document) ?? [];
-                this.setActorLinkOnActorAndTokens(documents, false);
-            } else if (!system.settings.isNPC && !this.prototypeToken.actorLink) {
-                const documents = canvas.tokens?.placeables
-                    ?.filter(t => t.actor?.id === this.id)
-                    .map(t => t.document) ?? [];
-                this.setActorLinkOnActorAndTokens(documents, true);
             }
         }
     }
@@ -365,15 +354,6 @@ class SWSEActor extends Actor {
             }
         }
         return await this.database.update(this.implementation, operation, user);
-    }
-
-    async setActorLinkOnActorAndTokens(documents, val) {
-        if (this.canUserModify(game.user, 'update')) {
-            for (let document of documents) {
-                await document.update({'actorLink': val});
-            }
-        }
-        await this.safeUpdate({"prototypeToken.actorLink": val})
     }
 
     get additionalStatusEffectChoices() {
@@ -1226,12 +1206,8 @@ class SWSEActor extends Actor {
 
     initializeCharacterSettings() {
         this.settings = [];
-        // "Is NPC" is deliberately not offered here. handleActorLinks re-derives
-        // prototypeToken.actorLink from it on every prepareData() and pushes that onto every
-        // placed token of the actor, so toggling it from the sheet silently relinks or unlinks
-        // tokens mid-session and immediately re-asserts itself if corrected by hand. The flag
-        // still exists and is still set from the actor's type on creation (see _onCreate and
-        // handleActorLinks); it just isn't a per-sheet switch any more.
+        // "Is NPC" is not offered here: it is read for the token link only when the actor is
+        // created (see _preCreate), so a switch on the sheet would not change the token.
         this.settings.push({type: "boolean", path: "system.settings.autoSizeToken", label: "Autosize Token based on actor size?", value: this.system.settings.autoSizeToken})
         this.settings.push({type: "boolean", path: "system.settings.allowSheetLighting", label: "Allow Sheet to modify token lighting", value: this.system.settings.allowSheetLighting})
         this.settings.push({
@@ -2314,13 +2290,23 @@ class SWSEActor extends Actor {
         });
     }
 
+    /**
+     * Sets the starting token link: characters and vehicles linked, beasts and NPCs unlinked so
+     * one sheet can run several tokens. A link that came with the data (a duplicate, an import) is
+     * kept. Nothing changes the link after this except the user.
+     */
+    async _preCreate(data, options, user) {
+        if (await super._preCreate(data, options, user) === false) return false;
+        if (foundry.utils.hasProperty(data, "prototypeToken.actorLink")) return;
+        const actorLink = this.type !== "beast" && !this.system.settings?.isNPC;
+        this.prototypeToken.updateSource({actorLink});
+    }
+
     async _onCreate(item, options, userId) {
-        if (item.type === "character") await this.safeUpdate({"token.actorLink": true}, {updateChanges: false});
         if (item.type === "npc") await this.safeUpdate({
             "type": "character",
             "system.settings.isNPC": true
         }, {updateChanges: false});
-        if (item.type === "vehicle") await this.safeUpdate({"token.actorLink": true}, {updateChanges: false});
         if (item.type === "npc-vehicle") await this.safeUpdate({
             "type": "vehicle",
             "system.settings.isNPC": true

@@ -30,6 +30,7 @@ global.foundry = {
     Actor: class {
         get id() { return "test-actor-id"; }
         get uuid() { return "Actor.test-actor-id"; }
+        async _preCreate() {}
     },
     Item: class {
         get id() { return "test-item-id"; }
@@ -39,6 +40,7 @@ global.foundry = {
   },
   utils: {
     getProperty: (obj, path) => path.split('.').reduce((o, i) => o?.[i], obj),
+    hasProperty: (obj, path) => path.split('.').reduce((o, i) => o?.[i], obj) !== undefined,
     mergeObject: (target, source) => Object.assign(target, source),
     deepClone: (obj) => JSON.parse(JSON.stringify(obj)),
   },
