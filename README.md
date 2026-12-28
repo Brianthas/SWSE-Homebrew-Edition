@@ -100,6 +100,16 @@ checkbox writes the same fields. The Max HP box takes priority over **Override
 Max HP** on the Classes tab. Base attack bonus, grapple, initiative and speed have
 no override. Players do not see the box.
 
+## Token links
+
+A new character or vehicle starts with its token linked to the sheet. A new beast
+or an imported statblock starts unlinked, so one sheet can run several tokens with
+separate hit points. A duplicate keeps the original's setting. An NPC made by hand
+as a character starts linked: turn off **Link Actor Data** in its Prototype Token
+to run several.
+
+The system sets the link only when the actor is created.
+
 ## Rolling
 
 Ctrl-click (Cmd-click on a Mac) a d20 roll on the sheet for Advantage, and
